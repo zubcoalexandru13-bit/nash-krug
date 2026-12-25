@@ -122,6 +122,8 @@ async function viewFamily(box) {
   box.innerHTML = `<div class="card"><h2>${esc(family?.name)}</h2>
       ${boss ? '<button class="btn wide" id="inv">Создать приглашение</button><div id="code"></div>' : '<p>Приглашения создают администраторы.</p>'}</div>
     ${requests.length ? `<div class="card"><h2>Заявки</h2>${requests.map((r) => person(r, 'Хочет присоединиться', btn('yes', r.user_id, 'Принять') + btn('no', r.user_id, 'Отклонить'))).join('')}</div>` : ''}
+    <div class="card"><h2>Место</h2><meter min="0" max="1" high="0.8" value="${usedShare.toFixed(3)}"></meter>
+      <p class="note">Занято ${Math.round(usedShare * 1000)} МБ из 1000. Видео старше 90 дней, фото и голосовые из чатов старше года удаляются автоматически. Альбом и капсулы остаются.</p></div>
     <div class="card"><h2>Участники: ${members.length}</h2>${members.map((m) => {
       const other = m.user_id !== user.id && m.role !== 'owner';
       let a = '';
@@ -153,4 +155,36 @@ async function viewFamily(box) {
       await viewFamily(box);
     });
   }));
+}
+
+/* ---------- Место в хранилище ---------- */
+const STORAGE_LIMIT = 1e9;
+let usedShare = 0, cleaning = false;
+
+function storageBanner() {
+  const box = $('main');
+  if (!box || usedShare < 0.8 || $('#full')) return;
+  box.insertAdjacentHTML('beforebegin', `<div class="msg error" id="full" role="alert">Хранилище заполнено на ${Math.round(usedShare * 100)}%. Скачайте важные фото и видео: при 95% самые старые файлы чатов и ленты удаляются. Альбом и капсулы не удаляются.</div>`);
+}
+
+async function checkStorage() {
+  if (!me || cleaning) return;
+  cleaning = true;
+  try {
+    // Удаляет только приложение создателя семьи.
+    for (let round = 0; me.role === 'owner' && round < 5; round++) {
+      const list = await call(db.rpc('cleanup_list'));
+      if (!list.length) break;
+      let removed = 0;
+      for (const bucket of ['chat', 'media']) {
+        const paths = list.filter((f) => f.bucket === bucket).map((f) => f.path);
+        if (paths.length) removed += (await call(db.storage.from(bucket).remove(paths))).length;
+      }
+      if (!removed) break;
+      await call(db.rpc('cleanup_mark'));
+    }
+    usedShare = Number(await call(db.rpc('storage_used'))) / STORAGE_LIMIT;
+    storageBanner();
+  } catch { /* supabase-cleanup.sql ещё не выполнен или нет сети */ }
+  cleaning = false;
 }

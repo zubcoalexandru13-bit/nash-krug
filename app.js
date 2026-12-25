@@ -148,6 +148,7 @@ function renderShell(id, arg) {
     box.innerHTML = `<div class="card empty">${icon(id)}<h2>Раздел пока не готов</h2><p>${page.text} Появится на этапе ${page.stage}.</p></div>`;
     return;
   }
+  storageBanner();
   VIEWS[id](box, arg).catch((e) => (box.innerHTML = `<div class="msg error">${esc(appError(e))}</div>`));
 }
 
@@ -252,13 +253,15 @@ async function start() {
         profile = null; me = null; pending = false; signed.clear(); feedLimit = 20;
         try { if (user) await loadAll(); } catch (e) { toast(appError(e)); }
         watch();
+        checkStorage();
       }
       if (!user) { recovery = false; go('login'); } else route();
     }, 0);
   });
   window.addEventListener('hashchange', route);
+  checkStorage();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && user) refresh().then(() => feedReload?.()).catch(() => {});
+    if (!document.hidden && user) refresh().then(checkStorage).then(() => feedReload?.()).catch(() => {});
   });
   route();
 }

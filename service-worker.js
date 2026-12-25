@@ -1,5 +1,5 @@
 // Сначала сеть, кэш только как запасной вариант. Запросы к Supabase не кэшируются.
-const CACHE = 'nash-krug-v3';
+const CACHE = 'nash-krug-v4';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'app.js', 'family.js', 'feed.js', 'chat.js', 'memories.js', 'manifest.json', 'icon-192.png'];
 
 self.addEventListener('install', (e) => {
