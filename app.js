@@ -1,5 +1,5 @@
 'use strict';
-// НАШ КРУГ — этап 1: запуск, авторизация, навигация.
+// НАШ КРУГ — этапы 1–2: запуск, авторизация, навигация.
 const app = document.getElementById('app');
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,16 +18,18 @@ const ICONS = {
 const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 const PAGES = {
-  feed: { title: 'Лента', stage: 2, text: 'Здесь будут семейные новости, фото и видео.' },
+  feed: { title: 'Лента' },
   chat: { title: 'Чаты', stage: 3, text: 'Здесь будут семейный чат и личные переписки.' },
   memories: { title: 'Воспоминания', stage: 3, text: 'Здесь будут альбом и капсула времени.' },
   games: { title: 'Игры', stage: 4, text: 'Здесь будут семейные игры и общий рейтинг.' },
   calendar: { title: 'Календарь', stage: 4, text: 'Здесь будут дни рождения, праздники и планы.' },
-  profile: { title: 'Профиль' }
+  profile: { title: 'Профиль' },
+  family: { title: 'Семья' }
 };
 const TABS = ['feed', 'chat', 'memories', 'games', 'calendar'];
 
 let db = null, user = null, profile = null, recovery = false, notice = null;
+let me = null, pending = false, channel = null;
 
 function toast(text) {
   const t = $('#toast');
@@ -128,31 +130,25 @@ function renderAuth(name) {
 }
 
 /* ---------- Основной интерфейс ---------- */
-const initials = () => ((profile?.first_name?.[0] || user.email[0]) + (profile?.last_name?.[0] || '')).toUpperCase();
 const link = (id, current) =>
   `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
+const VIEWS = { feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
 
 function renderShell(id) {
   const page = PAGES[id];
-  const body = id === 'profile'
-    ? `<div class="card empty"><div class="avatar big">${esc(initials())}</div>
-        <h2>${esc([profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || 'Без имени')}</h2>
-        <p>${esc(user.email)}</p></div>
-       ${profile ? '' : '<div class="msg error">Профиль не загружен. Проверьте, выполнен ли supabase.sql, и есть ли интернет.</div>'}
-       <button class="btn ghost" id="logout" style="width:100%">Выйти</button>`
-    : `<div class="card empty">${icon(id)}<h2>Раздел пока не готов</h2><p>${page.text} Появится на этапе ${page.stage}.</p></div>`;
   app.innerHTML = `<div class="shell">
     <nav class="side" aria-label="Разделы"><strong>НАШ КРУГ</strong>${[...TABS, 'profile'].map((t) => link(t, id)).join('')}</nav>
     <div><header class="top"><h1>${page.title}</h1>
-      <a href="#/profile" class="avatar" aria-label="Профиль">${esc(initials())}</a></header>
-      <main>${body}</main></div>
+      <a href="#/profile" aria-label="Профиль">${face(profile)}</a></header>
+      <main></main></div>
     <nav class="nav" aria-label="Разделы">${TABS.map((t) => link(t, id)).join('')}</nav></div>`;
-  const out = $('#logout');
-  if (out) out.onclick = async () => {
-    out.disabled = true;
-    const { error } = await db.auth.signOut({ scope: 'local' });
-    if (error) { toast(errorText(error)); out.disabled = false; }
-  };
+  const box = $('main');
+  feedReload = null;
+  if (!VIEWS[id]) {
+    box.innerHTML = `<div class="card empty">${icon(id)}<h2>Раздел пока не готов</h2><p>${page.text} Появится на этапе ${page.stage}.</p></div>`;
+    return;
+  }
+  VIEWS[id](box).catch((e) => (box.innerHTML = `<div class="msg error">${esc(appError(e))}</div>`));
 }
 
 /* ---------- Маршрутизация и запуск ---------- */
@@ -165,12 +161,59 @@ function route() {
   const id = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
   if (recovery && user) return renderAuth('reset');
   if (!user) return renderAuth(id !== 'reset' && Object.hasOwn(AUTH, id) ? id : 'login');
+  if (!me) return renderJoin();
   renderShell(Object.hasOwn(PAGES, id) ? id : 'feed');
 }
 
 async function loadProfile() {
   const { data, error } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
   profile = error ? null : data;
+}
+
+async function loadMember() {
+  const m = await db.from('members').select('family_id,role').eq('user_id', user.id).maybeSingle();
+  if (m.error) throw new Error('База не готова: выполните supabase-2.sql в Supabase.');
+  me = m.data;
+  pending = false;
+  if (!me) {
+    const r = await db.from('join_requests').select('user_id').eq('user_id', user.id).maybeSingle();
+    pending = !!r.data;
+  }
+}
+
+async function loadAll() {
+  await loadProfile();
+  await loadMember();
+  await signUrls('avatars', [profile?.avatar_path]);
+}
+
+// Перечитать членство и перерисовать, только если что-то изменилось.
+async function refresh() {
+  if (!user) return;
+  const before = JSON.stringify([me, pending]);
+  await loadMember();
+  if (before !== JSON.stringify([me, pending])) route();
+}
+
+let timer = 0;
+function watch() {
+  if (channel) db.removeChannel(channel);
+  channel = null;
+  if (!user) return;
+  channel = db.channel('nk-' + user.id);
+  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests']) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          await refresh();
+          if (feedReload) await feedReload();
+          else if (me && location.hash === '#/family') route();
+        } catch { /* повторим при следующем событии */ }
+      }, 400);
+    });
+  }
+  channel.subscribe();
 }
 
 function isSecretKey(key) {
@@ -194,7 +237,7 @@ async function start() {
 
   const { data: { session } } = await db.auth.getSession();
   user = session?.user || null;
-  if (user) await loadProfile();
+  if (user) { await loadAll(); watch(); }
   if (location.hash.includes('access_token')) history.replaceState(null, '', HOME);
 
   db.auth.onAuthStateChange((event, s) => {
@@ -205,14 +248,21 @@ async function start() {
       else if (next?.id === user?.id) return;
       const changed = next?.id !== user?.id;
       user = next;
-      if (changed) { profile = null; if (user) await loadProfile(); }
+      if (changed) {
+        profile = null; me = null; pending = false; signed.clear(); feedLimit = 20;
+        try { if (user) await loadAll(); } catch (e) { toast(appError(e)); }
+        watch();
+      }
       if (!user) { recovery = false; go('login'); } else route();
     }, 0);
   });
   window.addEventListener('hashchange', route);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && user) refresh().then(() => feedReload?.()).catch(() => {});
+  });
   route();
 }
 
-start().catch((e) => screen(`<div class="card"><h2>Не удалось запустить</h2><p>${esc(errorText(e))}</p></div>`));
+start().catch((e) => screen(`<div class="card"><h2>Не удалось запустить</h2><p>${esc(appError(e))}</p></div>`));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});

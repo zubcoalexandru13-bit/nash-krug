@@ -62,3 +62,23 @@ main .card{margin-bottom:14px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:20;margin:auto;max-width:420px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* этап 2 */
+textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font:inherit;font-size:16px;resize:vertical}
+textarea:focus{border-color:var(--accent);outline:none}
+img.avatar{object-fit:cover}
+.wide{width:100%;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+form.row{flex-direction:row;flex-wrap:nowrap}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+.mini{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;min-height:36px;min-width:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer}
+.mini.on{border-color:var(--accent);background:#9b7bea33}
+.person{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.person b,.person small,.comment small{display:block}
+small{color:var(--muted);font-size:12px}
+.post .text{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.post .m img,.post .m video{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#000;margin-top:8px}
+.comment{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.bigcode{display:block;text-align:center;font-size:24px;letter-spacing:.1em;padding:12px;margin:8px 0}
+[hidden]{display:none!important}
