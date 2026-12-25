@@ -1,5 +1,5 @@
 'use strict';
-// НАШ КРУГ — этапы 1–2: запуск, авторизация, навигация.
+// НАШ КРУГ — этапы 1–3: запуск, авторизация, навигация.
 const app = document.getElementById('app');
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,8 +19,8 @@ const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</sv
 
 const PAGES = {
   feed: { title: 'Лента' },
-  chat: { title: 'Чаты', stage: 3, text: 'Здесь будут семейный чат и личные переписки.' },
-  memories: { title: 'Воспоминания', stage: 3, text: 'Здесь будут альбом и капсула времени.' },
+  chat: { title: 'Чаты' },
+  memories: { title: 'Воспоминания' },
   games: { title: 'Игры', stage: 4, text: 'Здесь будут семейные игры и общий рейтинг.' },
   calendar: { title: 'Календарь', stage: 4, text: 'Здесь будут дни рождения, праздники и планы.' },
   profile: { title: 'Профиль' },
@@ -132,9 +132,9 @@ function renderAuth(name) {
 /* ---------- Основной интерфейс ---------- */
 const link = (id, current) =>
   `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
+const VIEWS = { chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
 
-function renderShell(id) {
+function renderShell(id, arg) {
   const page = PAGES[id];
   app.innerHTML = `<div class="shell">
     <nav class="side" aria-label="Разделы"><strong>НАШ КРУГ</strong>${[...TABS, 'profile'].map((t) => link(t, id)).join('')}</nav>
@@ -148,7 +148,7 @@ function renderShell(id) {
     box.innerHTML = `<div class="card empty">${icon(id)}<h2>Раздел пока не готов</h2><p>${page.text} Появится на этапе ${page.stage}.</p></div>`;
     return;
   }
-  VIEWS[id](box).catch((e) => (box.innerHTML = `<div class="msg error">${esc(appError(e))}</div>`));
+  VIEWS[id](box, arg).catch((e) => (box.innerHTML = `<div class="msg error">${esc(appError(e))}</div>`));
 }
 
 /* ---------- Маршрутизация и запуск ---------- */
@@ -158,11 +158,11 @@ function go(id) {
 }
 
 function route() {
-  const id = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+  const [id, arg] = location.hash.startsWith('#/') ? location.hash.slice(2).split('/') : [''];
   if (recovery && user) return renderAuth('reset');
   if (!user) return renderAuth(id !== 'reset' && Object.hasOwn(AUTH, id) ? id : 'login');
   if (!me) return renderJoin();
-  renderShell(Object.hasOwn(PAGES, id) ? id : 'feed');
+  renderShell(Object.hasOwn(PAGES, id) ? id : 'feed', arg);
 }
 
 async function loadProfile() {
@@ -201,7 +201,7 @@ function watch() {
   channel = null;
   if (!user) return;
   channel = db.channel('nk-' + user.id);
-  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests']) {
+  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'memories', 'capsules']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
       clearTimeout(timer);
       timer = setTimeout(async () => {
