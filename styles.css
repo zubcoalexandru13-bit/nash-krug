@@ -141,3 +141,21 @@ label.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .bubble.can{cursor:pointer}
 .bubble .del{margin-top:6px;color:var(--danger)}
 #banner{position:fixed;z-index:25;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:440px;margin:auto;display:flex;flex-direction:column;background:var(--card2);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;color:var(--text);box-shadow:0 12px 32px #000a;animation:rise .25s ease}
+
+/* звонки */
+.chathead{display:flex;justify-content:space-between;align-items:center}
+.chathead .mini{color:var(--lilac)}
+#call{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:20px;text-align:center;padding:calc(60px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#33245e,#0b0a10 70%);animation:rise .3s ease}
+#call .ring{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;animation:pulse 1.8s infinite}
+#call .ring .avatar{width:150px;height:150px;font-size:52px;margin:0}
+#call h2{font-size:28px}
+#call p{color:var(--silver);margin-top:6px;font-variant-numeric:tabular-nums}
+#call.done .callbtns{visibility:hidden}
+.callbtns{display:flex;gap:44px}
+.callbtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;border:0;background:var(--card2);color:var(--text);font-size:26px;cursor:pointer;position:relative;margin-bottom:24px}
+.callbtns button[hidden]{display:none}
+.callbtns small{position:absolute;top:80px;white-space:nowrap}
+.callbtns .red{background:#d94a5f}.callbtns .red svg{transform:rotate(135deg)}
+.callbtns .green{background:#2f9e6b}
+.callbtns .off{background:var(--silver);color:#14101f}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #9b7bea77}100%{box-shadow:0 0 0 34px #9b7bea00}}

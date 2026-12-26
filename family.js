@@ -15,7 +15,7 @@ function face(p, cls = '') {
   return url ? `<img class="avatar ${cls}" src="${esc(url)}" alt="">` : `<span class="avatar ${cls}">${esc(letters)}</span>`;
 }
 const appError = (e) => (/[а-яё]/i.test(e?.message || '') ? e.message : errorText(e));
-async function call(promise) {
+async function request(promise) {
   const { data, error } = await promise;
   if (error) throw error;
   return data;
@@ -59,8 +59,8 @@ function renderJoin() {
   screen(body + '<div class="links"><a href="#" id="exit">Выйти из аккаунта</a></div>');
   $('#exit').onclick = (e) => { e.preventDefault(); db.auth.signOut({ scope: 'local' }); };
   const submit = (id, fn) => { const f = $(id); if (f) f.onsubmit = (e) => { e.preventDefault(); busy(f.querySelector('button'), async () => { await fn(f); await refresh(); }); }; };
-  submit('#join', async (f) => { await call(db.rpc('request_join', { p_code: f.code.value })); saveInvite(''); });
-  submit('#create', async (f) => { await call(db.rpc('create_family', { p_name: f.elements.name.value })); saveInvite(''); });
+  submit('#join', async (f) => { await request(db.rpc('request_join', { p_code: f.code.value })); saveInvite(''); });
+  submit('#create', async (f) => { await request(db.rpc('create_family', { p_name: f.elements.name.value })); saveInvite(''); });
   const check = $('#check');
   if (check) check.onclick = () => busy(check, async () => { await refresh(); if (pending) toast('Заявка ещё не принята'); });
 }
@@ -91,9 +91,9 @@ async function viewProfile(box) {
       const file = form.photo.files[0], old = profile.avatar_path;
       if (file) {
         patch.avatar_path = `${user.id}/${crypto.randomUUID()}.jpg`;
-        await call(db.storage.from('avatars').upload(patch.avatar_path, await shrink(file, 512), { contentType: 'image/jpeg' }));
+        await request(db.storage.from('avatars').upload(patch.avatar_path, await shrink(file, 512), { contentType: 'image/jpeg' }));
       }
-      await call(db.from('profiles').update(patch).eq('id', user.id));
+      await request(db.from('profiles').update(patch).eq('id', user.id));
       if (file && old) await db.storage.from('avatars').remove([old]);
       await loadProfile();
       await signUrls('avatars', [profile.avatar_path]);
@@ -112,9 +112,9 @@ async function viewFamily(box) {
   const boss = me.role !== 'member';
   const cols = 'first_name,last_name,avatar_path,bio,birth_date';
   const [family, members, requests] = await Promise.all([
-    call(db.from('families').select('name').maybeSingle()),
-    call(db.from('members').select(`user_id,role,profile:profiles!members_user_id_fkey(${cols})`).order('joined_at')),
-    boss ? call(db.from('join_requests').select(`user_id,profile:profiles!join_requests_user_id_fkey(${cols})`).eq('family_id', me.family_id)) : []
+    request(db.from('families').select('name').maybeSingle()),
+    request(db.from('members').select(`user_id,role,profile:profiles!members_user_id_fkey(${cols})`).order('joined_at')),
+    boss ? request(db.from('join_requests').select(`user_id,profile:profiles!join_requests_user_id_fkey(${cols})`).eq('family_id', me.family_id)) : []
   ]);
   await signUrls('avatars', [...members, ...requests].map((m) => m.profile?.avatar_path));
   if (!box.isConnected) return;
@@ -135,7 +135,7 @@ async function viewFamily(box) {
     }).join('')}</div>`;
   const inv = box.querySelector('#inv');
   if (inv) inv.onclick = () => busy(inv, async () => {
-    const code = await call(db.rpc('create_invite'));
+    const code = await request(db.rpc('create_invite'));
     const link = `${HOME}?invite=${code}`;
     box.querySelector('#code').innerHTML = `<p class="note">Код (на 7 дней, для одного человека):</p><code class="bigcode">${esc(code)}</code><button class="btn ghost wide" id="share">Отправить ссылку</button>`;
     box.querySelector('#share').onclick = async () => {
@@ -150,9 +150,9 @@ async function viewFamily(box) {
     const { act, id } = b.dataset;
     if (act === 'remove' && !confirm('Удалить участника из семьи?')) return;
     busy(b, async () => {
-      if (act === 'yes' || act === 'no') await call(db.rpc('decide_request', { p_user: id, p_accept: act === 'yes' }));
-      else if (act === 'remove') await call(db.rpc('remove_member', { p_user: id }));
-      else await call(db.rpc('set_role', { p_user: id, p_role: act === 'promote' ? 'admin' : 'member' }));
+      if (act === 'yes' || act === 'no') await request(db.rpc('decide_request', { p_user: id, p_accept: act === 'yes' }));
+      else if (act === 'remove') await request(db.rpc('remove_member', { p_user: id }));
+      else await request(db.rpc('set_role', { p_user: id, p_role: act === 'promote' ? 'admin' : 'member' }));
       await viewFamily(box);
     });
   }));
@@ -174,17 +174,17 @@ async function checkStorage() {
   try {
     // Удаляет только приложение создателя семьи.
     for (let round = 0; me.role === 'owner' && round < 5; round++) {
-      const list = await call(db.rpc('cleanup_list'));
+      const list = await request(db.rpc('cleanup_list'));
       if (!list.length) break;
       let removed = 0;
       for (const bucket of ['chat', 'media']) {
         const paths = list.filter((f) => f.bucket === bucket).map((f) => f.path);
-        if (paths.length) removed += (await call(db.storage.from(bucket).remove(paths))).length;
+        if (paths.length) removed += (await request(db.storage.from(bucket).remove(paths))).length;
       }
       if (!removed) break;
-      await call(db.rpc('cleanup_mark'));
+      await request(db.rpc('cleanup_mark'));
     }
-    usedShare = Number(await call(db.rpc('storage_used'))) / STORAGE_LIMIT;
+    usedShare = Number(await request(db.rpc('storage_used'))) / STORAGE_LIMIT;
     storageBanner();
   } catch { /* supabase-cleanup.sql ещё не выполнен или нет сети */ }
   cleaning = false;

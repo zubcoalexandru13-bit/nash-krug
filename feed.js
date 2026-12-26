@@ -31,7 +31,7 @@ async function viewFeed(box) {
         row.media_type = video ? 'video' : 'image';
         row.media_path = `${me.family_id}/${user.id}/${crypto.randomUUID()}.${ext}`;
         toast('Загружаю…');
-        await call(db.storage.from('media').upload(row.media_path, blob, { contentType: video ? file.type : 'image/jpeg' }));
+        await request(db.storage.from('media').upload(row.media_path, blob, { contentType: video ? file.type : 'image/jpeg' }));
       }
       const { error } = await db.from('posts').insert(row);
       if (error) { if (row.media_path) await db.storage.from('media').remove([row.media_path]); throw error; }
@@ -50,7 +50,7 @@ async function viewFeed(box) {
       el.querySelector('.m').innerHTML = post.media_type === 'video' ? `<video src="${url}" controls playsinline preload="metadata"></video>` : `<img src="${url}" alt="Фото к публикации" loading="lazy">`;
     }
     const f = el.querySelector('form');
-    f.onsubmit = (e) => { e.preventDefault(); const text = f.elements.text.value.trim(); if (text) busy(f.querySelector('button'), async () => { await call(db.from('comments').insert({ post_id: post.id, body: text })); f.reset(); await load(); }); };
+    f.onsubmit = (e) => { e.preventDefault(); const text = f.elements.text.value.trim(); if (text) busy(f.querySelector('button'), async () => { await request(db.from('comments').insert({ post_id: post.id, body: text })); f.reset(); await load(); }); };
     el.onclick = (e) => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -66,14 +66,14 @@ async function viewFeed(box) {
       if (act === 'delc' && !confirm('Удалить комментарий?')) return;
       busy(b, async () => {
         if (act === 'save') {
-          await call(db.from('posts').update({ body: el.querySelector('.t textarea').value.trim() }).eq('id', p.id));
+          await request(db.from('posts').update({ body: el.querySelector('.t textarea').value.trim() }).eq('id', p.id));
           el.querySelector('.t')._html = null;
         } else if (act === 'del') {
-          if (p.media_path) await call(db.storage.from('media').remove([p.media_path]));
-          await call(db.from('posts').delete().eq('id', p.id));
-        } else if (act === 'delc') await call(db.from('comments').delete().eq('id', id));
-        else if (p.reactions.some((r) => r.user_id === user.id && r.emoji === id)) await call(db.from('reactions').delete().eq('post_id', p.id).eq('user_id', user.id));
-        else await call(db.from('reactions').upsert({ post_id: p.id, emoji: id }, { onConflict: 'post_id,user_id' }));
+          if (p.media_path) await request(db.storage.from('media').remove([p.media_path]));
+          await request(db.from('posts').delete().eq('id', p.id));
+        } else if (act === 'delc') await request(db.from('comments').delete().eq('id', id));
+        else if (p.reactions.some((r) => r.user_id === user.id && r.emoji === id)) await request(db.from('reactions').delete().eq('post_id', p.id).eq('user_id', user.id));
+        else await request(db.from('reactions').upsert({ post_id: p.id, emoji: id }, { onConflict: 'post_id,user_id' }));
         await load();
       });
     };

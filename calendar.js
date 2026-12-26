@@ -14,8 +14,8 @@ const nextDate = (e) => {
 
 async function loadEvents() {
   const [events, members] = await Promise.all([
-    call(db.from('events').select('*,author:profiles!events_author_id_fkey(first_name,last_name)')),
-    call(db.from('members').select('user_id,profile:profiles!members_user_id_fkey(first_name,last_name,birth_date)'))
+    request(db.from('events').select('*,author:profiles!events_author_id_fkey(first_name,last_name)')),
+    request(db.from('members').select('user_id,profile:profiles!members_user_id_fkey(first_name,last_name,birth_date)'))
   ]);
   return events.concat(members.filter((m) => m.profile?.birth_date).map((m) =>
     ({ birthday: true, title: '🎂 День рождения: ' + fullName(m.profile), on_date: m.profile.birth_date, yearly: true, description: '' })));
@@ -74,7 +74,7 @@ async function viewCalendar(box) {
     const row = { title: f.title.value.trim(), on_date: f.on_date.value, at_time: f.at_time.value || null, description: f.description.value.trim(), yearly: f.yearly.checked };
     if (!row.title) return toast('Введите название');
     busy(form.querySelector('.btn'), async () => {
-      await call(editing ? db.from('events').update(row).eq('id', editing) : db.from('events').insert(row));
+      await request(editing ? db.from('events').update(row).eq('id', editing) : db.from('events').insert(row));
       selected = row.on_date;
       const [y, m] = row.on_date.split('-').map(Number);
       shown = new Date(y, m - 1, 1);
@@ -88,7 +88,7 @@ async function viewCalendar(box) {
     if (step) { shown = new Date(shown.getFullYear(), shown.getMonth() + Number(step), 1); draw(); }
     else if (date) { selected = date; draw(); }
     else if (edit) open(events.find((e) => e.id === edit));
-    else if (del && confirm('Удалить событие для всей семьи?')) busy(b, async () => { await call(db.from('events').delete().eq('id', del)); await load(); });
+    else if (del && confirm('Удалить событие для всей семьи?')) busy(b, async () => { await request(db.from('events').delete().eq('id', del)); await load(); });
   };
   feedReload = load;
   await load();

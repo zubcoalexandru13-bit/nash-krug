@@ -5,14 +5,14 @@ async function pack(file) {
   if (file.size > 50 * 1024 * 1024) throw new Error('Видео больше 50 МБ. Выберите покороче');
   return { blob: file, type: 'video', ext: { 'video/webm': 'webm', 'video/quicktime': 'mov' }[file.type] || 'mp4', mime: file.type };
 }
-const people = async () => call(db.from('members').select('user_id,profile:profiles!members_user_id_fkey(first_name,last_name,avatar_path)'));
+const people = async () => request(db.from('members').select('user_id,profile:profiles!members_user_id_fkey(first_name,last_name,avatar_path)'));
 const clock = (d) => new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
 const KIND = { image: '📷 Фото', video: '🎬 Видео', audio: '🎤 Голосовое' };
 
 async function viewChat(box, arg) {
   if (arg) return viewThread(box, arg);
   async function load() {
-    const [members, chats] = await Promise.all([people(), call(db.rpc('chat_list'))]);
+    const [members, chats] = await Promise.all([people(), request(db.rpc('chat_list'))]);
     await signUrls('avatars', members.map((m) => m.profile?.avatar_path));
     if (!box.isConnected) return;
     const last = new Map(chats.map((c) => [c.chat, c]));
@@ -37,7 +37,7 @@ async function viewThread(box, arg) {
   if (!box.isConnected) return;
   document.querySelector('.shell').classList.add('inchat');
   $('.top h1').textContent = peer ? fullName(who.get(peer)) : 'Семейный чат';
-  box.innerHTML = `<a href="#/chat">‹ Все чаты</a><button class="mini" id="older" hidden>Раньше</button><div id="msgs"></div>
+  box.innerHTML = `<div class="chathead"><a href="#/chat">‹ Все чаты</a>${peer ? `<button class="mini" id="phone" aria-label="Аудиозвонок">${PHONE}</button>` : ''}</div><button class="mini" id="older" hidden>Раньше</button><div id="msgs"></div>
     <form id="send">
       <label class="mini" aria-label="Фото или видео">📎<input type="file" name="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden></label>
       <input name="text" maxlength="4000" placeholder="Сообщение" aria-label="Сообщение" autocomplete="off">
@@ -46,6 +46,8 @@ async function viewThread(box, arg) {
       <button class="mini" aria-label="Отправить">➤</button></form>`;
   const list = box.querySelector('#msgs'), form = box.querySelector('#send'), older = box.querySelector('#older');
   const mic = box.querySelector('#mic'), drop = box.querySelector('#drop');
+  const phone = box.querySelector('#phone');
+  if (phone) phone.onclick = () => busy(phone, () => startCall(peer));
   const nodes = new Map();
   let limit = 50, marked = '';
 
@@ -55,9 +57,9 @@ async function viewThread(box, arg) {
       row.media_type = packed.type;
       row.media_path = `${user.id}/${crypto.randomUUID()}.${packed.ext}`;
       toast('Отправляю…');
-      await call(db.storage.from('chat').upload(row.media_path, packed.blob, { contentType: packed.mime }));
+      await request(db.storage.from('chat').upload(row.media_path, packed.blob, { contentType: packed.mime }));
     }
-    await call(db.from('messages').insert(row));
+    await request(db.from('messages').insert(row));
     await load(true);
   }
   form.onsubmit = (e) => {
@@ -107,8 +109,8 @@ async function viewThread(box, arg) {
     let q = db.from('messages').select('*,sender:profiles!messages_sender_id_fkey(first_name,last_name)');
     q = peer ? q.or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer}),and(sender_id.eq.${peer},recipient_id.eq.${user.id})`) : q.is('recipient_id', null);
     const [data, read] = await Promise.all([
-      call(q.order('created_at', { ascending: false }).limit(limit)),
-      peer ? call(db.from('reads').select('read_at').eq('user_id', peer).eq('chat', user.id).maybeSingle()) : null
+      request(q.order('created_at', { ascending: false }).limit(limit)),
+      peer ? request(db.from('reads').select('read_at').eq('user_id', peer).eq('chat', user.id).maybeSingle()) : null
     ]);
     await signUrls('chat', data.map((m) => m.media_path));
     if (!box.isConnected) return;
@@ -157,8 +159,8 @@ async function viewThread(box, arg) {
     }
     if (!confirm('Удалить сообщение у всех участников?')) return;
     busy(button, async () => {
-      if (bubble.dataset.path) await call(db.storage.from('chat').remove([bubble.dataset.path]));
-      await call(db.rpc('delete_message', { p_id: bubble.dataset.id }));
+      if (bubble.dataset.path) await request(db.storage.from('chat').remove([bubble.dataset.path]));
+      await request(db.rpc('delete_message', { p_id: bubble.dataset.id }));
       await load();
     });
   };

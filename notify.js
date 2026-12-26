@@ -38,7 +38,7 @@ let remindedFor = '';
 async function remindEvents() {
   if (!me || remindedFor === user.id) return;
   try {
-    const prefs = await call(db.from('notify_prefs').select('events').maybeSingle());
+    const prefs = await request(db.from('notify_prefs').select('events').maybeSingle());
     remindedFor = user.id;
     if (prefs && !prefs.events) return;
     const now = new Date(), today = iso(now), tomorrow = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
@@ -54,7 +54,7 @@ async function currentSub() {
   const reg = await navigator.serviceWorker.getRegistration(); // .ready может не завершиться
   return reg ? reg.pushManager.getSubscription() : null;
 }
-const storeSub = async (sub) => { const j = sub.toJSON(); await call(db.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })); };
+const storeSub = async (sub) => { const j = sub.toJSON(); await request(db.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })); };
 async function dropPush() { try { await (await currentSub())?.unsubscribe(); } catch { /* уже отключено */ } }
 
 async function notifySettings(box) {
@@ -62,7 +62,7 @@ async function notifySettings(box) {
   card.className = 'card';
   box.querySelector('#logout').before(card);
   try {
-    const prefs = (await call(db.from('notify_prefs').select('messages,events').maybeSingle())) || { messages: true, events: true };
+    const prefs = (await request(db.from('notify_prefs').select('messages,events').maybeSingle())) || { messages: true, events: true };
     let sub = await currentSub();
     card.innerHTML = `<h2>Уведомления</h2>
       <label class="check"><input type="checkbox" name="messages" ${prefs.messages ? 'checked' : ''}> О новых сообщениях</label>

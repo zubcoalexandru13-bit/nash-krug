@@ -61,9 +61,9 @@ async function viewMemories(box) {
     const names = '(first_name,last_name)';
     let sealed;
     [all, caps, sealed] = await Promise.all([
-      call(db.from('memories').select(`*,${author}memories_author_id_fkey${names}`).order('taken_on', { ascending: false }).limit(1000)),
-      call(db.from('capsules').select(`*,${author}capsules_author_id_fkey${names}`).order('open_at')),
-      call(db.rpc('sealed_capsules'))
+      request(db.from('memories').select(`*,${author}memories_author_id_fkey${names}`).order('taken_on', { ascending: false }).limit(1000)),
+      request(db.from('capsules').select(`*,${author}capsules_author_id_fkey${names}`).order('open_at')),
+      request(db.rpc('sealed_capsules'))
     ]);
     await signUrls('capsules', caps.map((c) => c.media_path));
     if (!box.isConnected) return;
@@ -89,7 +89,7 @@ async function viewMemories(box) {
           row.media_path = `${folder()}/${crypto.randomUUID()}.${p.ext}`;
           if (table === 'memories') row.media_type = p.type;
           toast('Загружаю…');
-          await call(db.storage.from(bucket).upload(row.media_path, p.blob, { contentType: p.mime }));
+          await request(db.storage.from(bucket).upload(row.media_path, p.blob, { contentType: p.mime }));
         }
         const { error } = await db.from(table).insert(row);
         if (error) { if (row.media_path) await db.storage.from(bucket).remove([row.media_path]); throw error; }
@@ -106,8 +106,8 @@ async function viewMemories(box) {
   async function remove(button, table, bucket, item) {
     if (!confirm('Удалить безвозвратно?')) return;
     await busy(button, async () => {
-      if (item.media_path) await call(db.storage.from(bucket).remove([item.media_path]));
-      await call(db.from(table).delete().eq('id', item.id));
+      if (item.media_path) await request(db.storage.from(bucket).remove([item.media_path]));
+      await request(db.from(table).delete().eq('id', item.id));
       await load();
     });
   }
