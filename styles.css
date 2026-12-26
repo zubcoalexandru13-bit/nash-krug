@@ -144,7 +144,7 @@ label.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 
 /* звонки */
 .chathead{display:flex;justify-content:space-between;align-items:center}
-.chathead .mini{color:var(--lilac)}
+.top #phone{color:var(--lilac);margin:0 auto 0 12px}
 #call{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:20px;text-align:center;padding:calc(60px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#33245e,#0b0a10 70%);animation:rise .3s ease}
 #call .ring{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;animation:pulse 1.8s infinite}
 #call .ring .avatar{width:150px;height:150px;font-size:52px;margin:0}

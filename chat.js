@@ -47,7 +47,10 @@ async function viewThread(box, arg) {
   const list = box.querySelector('#msgs'), form = box.querySelector('#send'), older = box.querySelector('#older');
   const mic = box.querySelector('#mic'), drop = box.querySelector('#drop');
   const phone = box.querySelector('#phone');
-  if (phone) phone.onclick = () => busy(phone, () => startCall(peer));
+  if (phone) {
+    phone.onclick = () => busy(phone, () => startCall(peer));
+    $('.top h1').after(phone); // в закреплённую верхнюю панель, рядом с именем
+  }
   const nodes = new Map();
   let limit = 50, marked = '';
 
