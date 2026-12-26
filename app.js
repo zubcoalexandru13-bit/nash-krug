@@ -21,7 +21,7 @@ const PAGES = {
   feed: { title: 'Лента' },
   chat: { title: 'Чаты' },
   memories: { title: 'Воспоминания' },
-  games: { title: 'Игры', stage: 4, text: 'Здесь будут семейные игры и общий рейтинг.' },
+  games: { title: 'Игры' },
   calendar: { title: 'Календарь' },
   profile: { title: 'Профиль' },
   family: { title: 'Семья' }
@@ -132,7 +132,7 @@ function renderAuth(name) {
 /* ---------- Основной интерфейс ---------- */
 const link = (id, current) =>
   `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
+const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
 
 function renderShell(id, arg) {
   const page = PAGES[id];

@@ -159,3 +159,19 @@ label.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .callbtns .green{background:#2f9e6b}
 .callbtns .off{background:var(--silver);color:#14101f}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #9b7bea77}100%{box-shadow:0 0 0 34px #9b7bea00}}
+
+/* игры */
+.gamecard{padding:0;overflow:hidden}
+svg.cover{display:block;width:100%;height:auto;aspect-ratio:2;stroke:none;fill:initial}
+.gameinfo{padding:16px 20px 10px}
+.gameinfo p{margin-bottom:14px}
+.gaming{overflow:hidden}
+#game{position:fixed;inset:0;height:100dvh;z-index:35;display:flex;flex-direction:column;background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.gamebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;background:var(--card)}
+.gamebar .mini{min-height:32px}
+.gamebar .mini[hidden]{visibility:hidden;display:inline-flex!important}
+.gamebody{position:relative;flex:1;min-height:0}
+.gamebody iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gamemsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.gamemsg[hidden]{display:none}
+.gamemsg .logo{animation:spin 1.2s linear infinite}
