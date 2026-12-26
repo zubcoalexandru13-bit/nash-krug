@@ -101,8 +101,9 @@ async function viewProfile(box) {
       route();
     });
   };
+  notifySettings(box);
   const out = box.querySelector('#logout');
-  out.onclick = () => busy(out, async () => { const { error } = await db.auth.signOut({ scope: 'local' }); if (error) throw error; });
+  out.onclick = () => busy(out, async () => { await dropPush(); const { error } = await db.auth.signOut({ scope: 'local' }); if (error) throw error; });
 }
 
 /* ---------- Участники ---------- */

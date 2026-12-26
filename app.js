@@ -1,5 +1,5 @@
 'use strict';
-// НАШ КРУГ — этапы 1–3: запуск, авторизация, навигация.
+// НАШ КРУГ — этапы 1–4: запуск, авторизация, навигация.
 const app = document.getElementById('app');
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +22,7 @@ const PAGES = {
   chat: { title: 'Чаты' },
   memories: { title: 'Воспоминания' },
   games: { title: 'Игры', stage: 4, text: 'Здесь будут семейные игры и общий рейтинг.' },
-  calendar: { title: 'Календарь', stage: 4, text: 'Здесь будут дни рождения, праздники и планы.' },
+  calendar: { title: 'Календарь' },
   profile: { title: 'Профиль' },
   family: { title: 'Семья' }
 };
@@ -132,7 +132,7 @@ function renderAuth(name) {
 /* ---------- Основной интерфейс ---------- */
 const link = (id, current) =>
   `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
+const VIEWS = { calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
 
 function renderShell(id, arg) {
   const page = PAGES[id];
@@ -149,6 +149,7 @@ function renderShell(id, arg) {
     return;
   }
   storageBanner();
+  updateBadge();
   VIEWS[id](box, arg).catch((e) => (box.innerHTML = `<div class="msg error">${esc(appError(e))}</div>`));
 }
 
@@ -202,14 +203,16 @@ function watch() {
   channel = null;
   if (!user) return;
   channel = db.channel('nk-' + user.id);
-  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'memories', 'capsules']) {
-    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'memories', 'capsules', 'events']) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
+      if (table === 'messages' && change.eventType === 'INSERT') onMessage(change.new).catch(() => {});
       clearTimeout(timer);
       timer = setTimeout(async () => {
         try {
           await refresh();
           if (feedReload) await feedReload();
           else if (me && location.hash === '#/family') route();
+          await updateBadge();
         } catch { /* повторим при следующем событии */ }
       }, 400);
     });
@@ -254,6 +257,8 @@ async function start() {
         try { if (user) await loadAll(); } catch (e) { toast(appError(e)); }
         watch();
         checkStorage();
+        remindEvents();
+  remindEvents();
       }
       if (!user) { recovery = false; go('login'); } else route();
     }, 0);

@@ -116,18 +116,21 @@ async function viewThread(box, arg) {
     let added = false;
     [...data].reverse().forEach((m, i) => {
       let el = nodes.get(m.id);
+      if (el && m.deleted_at && !el.classList.contains('gone')) { el.remove(); el = null; }
       if (!el) {
         const mine = m.sender_id === user.id, url = m.media_path ? esc(urlOf('chat', m.media_path)) : '';
         const media = !url ? '' : m.media_type === 'image' ? `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="Фото"></a>`
           : m.media_type === 'video' ? `<video src="${url}" controls playsinline preload="metadata"></video>` : `<audio src="${url}" controls preload="metadata"></audio>`;
         el = document.createElement('div');
-        el.className = 'bubble' + (mine ? ' mine' : '');
-        el.innerHTML = `${!peer && !mine ? `<b>${esc(fullName(m.sender))}</b>` : ''}${media}${m.body ? `<p>${esc(m.body)}</p>` : ''}<small>${new Date(m.created_at).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}, ${clock(m.created_at)} <span></span></small>`;
+        el.className = 'bubble' + (mine ? ' mine' : '') + (m.deleted_at ? ' gone' : '');
+        el.dataset.id = m.id;
+        el.innerHTML = `${!peer && !mine ? `<b>${esc(fullName(m.sender))}</b>` : ''}${media}${m.deleted_at ? '<p>🚫 Сообщение удалено</p>' : m.body ? `<p>${esc(m.body)}</p>` : ''}<small>${new Date(m.created_at).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}, ${clock(m.created_at)} <span></span></small>`;
         el.querySelector('img')?.addEventListener('load', () => { if (nearBottom) scrollTo(0, document.body.scrollHeight); });
+        if (!m.deleted_at && (mine || (!peer && me.role !== 'member'))) el.dataset.path = m.media_path || '', el.classList.add('can');
         nodes.set(m.id, el);
         added = true;
       }
-      if (peer && m.sender_id === user.id) el.querySelector('small span').textContent = read && new Date(read.read_at) >= new Date(m.created_at) ? '✓✓' : '✓';
+      if (peer && m.sender_id === user.id && !m.deleted_at) el.querySelector('small span').textContent = read && new Date(read.read_at) >= new Date(m.created_at) ? '✓✓' : '✓';
       if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
     });
     if (!data.length) list.innerHTML = '<p class="note">Сообщений пока нет.</p>';
@@ -138,8 +141,27 @@ async function viewThread(box, arg) {
     if (incoming && incoming.id !== marked && !document.hidden) {
       marked = incoming.id;
       await db.rpc('mark_read', { p_chat: peer || me.family_id });
+      await updateBadge();
     }
   }
+  // Нажатие на сообщение показывает кнопку удаления.
+  list.onclick = (e) => {
+    const bubble = e.target.closest('.bubble.can');
+    if (!bubble || e.target.closest('video,audio,img')) return;
+    const button = e.target.closest('.del');
+    if (!button) {
+      const had = bubble.querySelector('.del');
+      list.querySelector('.del')?.remove();
+      if (!had) bubble.insertAdjacentHTML('beforeend', '<button class="mini del">🗑 Удалить у всех</button>');
+      return;
+    }
+    if (!confirm('Удалить сообщение у всех участников?')) return;
+    busy(button, async () => {
+      if (bubble.dataset.path) await call(db.storage.from('chat').remove([bubble.dataset.path]));
+      await call(db.rpc('delete_message', { p_id: bubble.dataset.id }));
+      await load();
+    });
+  };
   older.onclick = () => busy(older, async () => { limit += 50; await load(); });
   feedReload = () => load();
   await load(true);
