@@ -22,7 +22,8 @@ const PAGES = {
   games: { title: 'Игры' },
   calendar: { title: 'Календарь' },
   profile: { title: 'Профиль' },
-  family: { title: 'Семья' }
+  family: { title: 'Семья' },
+  admin: { title: 'Управление' }
 };
 const TABS = ['feed', 'chat', 'add', 'games', 'calendar'];
 
@@ -131,7 +132,7 @@ function renderAuth(name) {
 const link = (id, current) => id === 'add'
   ? '<button type="button" class="addstory" aria-label="Новая история"><i>+</i><span>Новая история</span></button>'
   : `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
+const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b), admin: (b) => viewAdmin(b) };
 
 function renderShell(id, arg) {
   const page = PAGES[id];
@@ -202,7 +203,7 @@ function watch() {
   channel = null;
   if (!user) return;
   channel = db.channel('nk-' + user.id);
-  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'stories', 'events', 'profiles']) {
+  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'stories', 'events', 'profiles', 'polls', 'poll_votes']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
       if (table === 'messages' && change.eventType === 'INSERT') onMessage(change.new).catch(() => {});
       if (table === 'stories' && change.eventType === 'INSERT') onStory(change.new).catch(() => {});

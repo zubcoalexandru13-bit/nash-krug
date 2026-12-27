@@ -39,7 +39,9 @@ async function viewThread(box, arg) {
   $('.top h1').textContent = peer ? fullName(who.get(peer)) : 'Семейный чат';
   box.innerHTML = `<div class="chathead"><a href="#/chat">‹ Все чаты</a>${peer ? `<button class="mini" id="phone" aria-label="Аудиозвонок">${PHONE}</button>` : ''}</div><button class="mini" id="older" hidden>Раньше</button><div id="msgs"></div>
     <form id="send">
-      <label class="mini" aria-label="Фото или видео">📎<input type="file" name="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden></label>
+      <div class="plus-wrap"><button type="button" class="plus" id="plus" aria-label="Вложения" aria-expanded="false">+</button>
+        <div class="attach" id="attach" hidden><label class="mini">🖼 Фото или видео<input type="file" name="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden></label>
+        <button type="button" class="mini" id="newpoll">📊 Опрос</button></div></div>
       <input name="text" maxlength="4000" placeholder="Сообщение" aria-label="Сообщение" autocomplete="off">
       <button type="button" class="mini" id="drop" hidden aria-label="Отменить запись">✕</button>
       <button type="button" class="mini" id="mic" aria-label="Записать голосовое">🎤</button>
@@ -49,8 +51,8 @@ async function viewThread(box, arg) {
   const phone = box.querySelector('#phone');
   if (phone) {
     phone.onclick = () => busy(phone, () => startCall(peer));
-    $('.top h1').after(phone); // в закреплённую верхнюю панель, рядом с именем
   }
+  const refreshPeer = peer ? setupPeerChat(box, peer) : null;
   const nodes = new Map();
   let limit = 50, marked = '';
 
@@ -75,6 +77,8 @@ async function viewThread(box, arg) {
     const file = form.elements.file.files[0];
     if (file) busy(form.elements.file, async () => { try { await send({}, await pack(file)); } finally { form.elements.file.value = ''; } });
   };
+
+  setupAttach(form, peer, (bottom) => load(bottom));
 
   let rec = null, cancelled = false, stopTimer = 0;
   const stopRec = (cancel) => { if (rec?.state === 'recording') { cancelled = cancel; rec.stop(); } };
@@ -109,6 +113,7 @@ async function viewThread(box, arg) {
   window.addEventListener('hashchange', () => stopRec(true), { once: true });
 
   async function load(toBottom) {
+    await refreshPeer?.().catch(() => {});
     let q = db.from('messages').select('*,sender:profiles!messages_sender_id_fkey(first_name,last_name)');
     q = peer ? q.or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer}),and(sender_id.eq.${peer},recipient_id.eq.${user.id})`) : q.is('recipient_id', null);
     const [data, read] = await Promise.all([
@@ -141,6 +146,7 @@ async function viewThread(box, arg) {
     if (!data.length) list.innerHTML = '<p class="note">Сообщений пока нет.</p>';
     else list.querySelector(':scope > .note')?.remove();
     older.hidden = data.length < limit;
+    await decoratePolls(nodes, data, who, () => load());
     if (toBottom || (added && nearBottom)) scrollTo(0, document.body.scrollHeight);
     const incoming = data.find((m) => m.sender_id !== user.id);
     if (incoming && incoming.id !== marked && !document.hidden) {
@@ -152,7 +158,7 @@ async function viewThread(box, arg) {
   // Нажатие на сообщение показывает кнопку удаления.
   list.onclick = (e) => {
     const bubble = e.target.closest('.bubble.can');
-    if (!bubble || e.target.closest('video,audio,img')) return;
+    if (!bubble || e.target.closest('video,audio,img,.poll button,.poll details')) return;
     const button = e.target.closest('.del');
     if (!button) {
       const had = bubble.querySelector('.del');

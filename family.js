@@ -79,6 +79,7 @@ async function viewProfile(box) {
       <button class="btn">Сохранить</button>
     </form><p class="note">${esc(user.email)}</p></div>
     <a class="btn ghost wide" href="#/family">Семья и участники</a>
+    ${me.role === 'owner' ? '<a class="btn ghost wide" href="#/admin">🛠 Панель создателя</a>' : ''}
     <button class="btn ghost wide" id="logout">Выйти</button>`;
   const form = box.querySelector('#pf');
   form.onsubmit = (e) => {
