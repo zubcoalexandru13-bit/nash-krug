@@ -258,13 +258,13 @@ async function start() {
         watch();
         checkStorage();
         remindEvents();
-  remindEvents();
       }
       if (!user) { recovery = false; go('login'); } else route();
     }, 0);
   });
   window.addEventListener('hashchange', route);
   checkStorage();
+  remindEvents();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && user) refresh().then(checkStorage).then(() => feedReload?.()).catch(() => {});
   });
