@@ -55,6 +55,12 @@ async function currentSub() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 const storeSub = async (sub) => { const j = sub.toJSON(); await request(db.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })); };
+// Ни один шаг включения не должен ждать бесконечно: иначе кнопка так и останется бледной.
+const within = (promise, step) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error(step + ': телефон не ответил')), 15000))]);
+async function swReady() {
+  const reg = await within(navigator.serviceWorker.register('service-worker.js'), 'Подготовка приложения');
+  return reg.active ? reg : within(navigator.serviceWorker.ready, 'Подготовка приложения');
+}
 async function dropPush() { try { await (await currentSub())?.unsubscribe(); } catch { /* уже отключено */ } }
 
 async function notifySettings(box) {
@@ -82,16 +88,21 @@ async function notifySettings(box) {
       if (error) { i.checked = prefs[i.name] = !i.checked; throw error; }
     })));
     btn.onclick = () => busy(btn, async () => {
-      if (sub) { await sub.unsubscribe(); sub = null; }
-      else {
+      try {
+        if (sub) { await sub.unsubscribe(); sub = null; return state(); }
         // Разрешение запрашивается только по нажатию (требование iPhone).
-        if ((await Notification.requestPermission()) !== 'granted') return state();
-        const reg = await navigator.serviceWorker.ready;
-        const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_KEY) });
+        note.textContent = 'Ждём разрешения…';
+        if ((await Notification.requestPermission()) !== 'granted') {
+          state();
+          return toast(Notification.permission === 'denied' ? 'Телефон запретил уведомления. Разрешите их в настройках.' : 'Вы не дали разрешение. Нажмите ещё раз и выберите «Разрешить».');
+        }
+        note.textContent = 'Подключаем…';
+        const reg = await swReady();
+        const fresh = await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_KEY) }), 'Подписка');
         try { await storeSub(fresh); } catch (e) { await fresh.unsubscribe(); throw e; }
         sub = fresh;
-      }
-      state();
+        state();
+      } catch (e) { note.textContent = 'Не удалось: ' + (e.message || e.name); }
     });
     if (sub) await storeSub(sub);
   } catch (e) { card.innerHTML = `<h2>Уведомления</h2><p>${esc(appError(e))}</p>`; }
