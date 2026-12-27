@@ -124,7 +124,7 @@ async function viewFamily(box) {
       ${boss ? '<button class="btn wide" id="inv">Создать приглашение</button><div id="code"></div>' : '<p>Приглашения создают администраторы.</p>'}</div>
     ${requests.length ? `<div class="card"><h2>Заявки</h2>${requests.map((r) => person(r, 'Хочет присоединиться', btn('yes', r.user_id, 'Принять') + btn('no', r.user_id, 'Отклонить'))).join('')}</div>` : ''}
     <div class="card"><h2>Место</h2><meter min="0" max="1" high="0.8" value="${usedShare.toFixed(3)}"></meter>
-      <p class="note">Занято ${Math.round(usedShare * 1000)} МБ из 1000. Видео старше 90 дней, фото и голосовые из чатов старше года удаляются автоматически. Альбом и капсулы остаются.</p></div>
+      <p class="note">Занято ${Math.round(usedShare * 1000)} МБ из 1000. Видео старше 90 дней, фото и голосовые из чатов старше года удаляются автоматически. Истории удаляются через 24 часа.</p></div>
     <div class="card"><h2>Участники: ${members.length}</h2>${members.map((m) => {
       const other = m.user_id !== user.id && m.role !== 'owner';
       let a = '';
@@ -165,7 +165,7 @@ let usedShare = 0, cleaning = false;
 function storageBanner() {
   const box = $('main');
   if (!box || usedShare < 0.8 || $('#full')) return;
-  box.insertAdjacentHTML('beforebegin', `<div class="msg error" id="full" role="alert">Хранилище заполнено на ${Math.round(usedShare * 100)}%. Скачайте важные фото и видео: при 95% самые старые файлы чатов и ленты удаляются. Альбом и капсулы не удаляются.</div>`);
+  box.insertAdjacentHTML('beforebegin', `<div class="msg error" id="full" role="alert">Хранилище заполнено на ${Math.round(usedShare * 100)}%. Скачайте важные фото и видео: при 95% самые старые файлы чатов и ленты удаляются. Фото профилей не удаляются.</div>`);
 }
 
 async function checkStorage() {

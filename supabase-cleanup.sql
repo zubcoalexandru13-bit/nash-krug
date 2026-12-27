@@ -1,5 +1,5 @@
 -- НАШ КРУГ: счётчик места и автоочистка. Запускать после supabase-3.sql.
--- Альбом, капсулы времени и фото профилей НИКОГДА не удаляются.
+-- Фото профилей НИКОГДА не удаляются. Истории чистятся отдельно (supabase-7.sql).
 create or replace function public.storage_used() returns bigint language sql stable security definer set search_path = '' as $$
   select case when public.my_family() is null then 0 else
     coalesce((select sum((metadata->>'size')::bigint) from storage.objects), 0)::bigint end $$;
@@ -18,7 +18,6 @@ language sql stable security definer set search_path = '' as $$
     select f.b, f.p, min(f.at) as at, coalesce((max(o.metadata->>'size'))::bigint, 0) as size,
       bool_or((f.t = 'video' and f.at < now() - interval '90 days') or (not f.feed and f.at < now() - interval '365 days')) as old
     from f join storage.objects o on o.bucket_id = f.b and o.name = f.p
-    where not exists (select 1 from public.memories a where a.media_path = f.p)
     group by f.b, f.p
   ), r as (
     select g.*, coalesce(sum(size) over (order by at, p rows between unbounded preceding and 1 preceding), 0) as before from g

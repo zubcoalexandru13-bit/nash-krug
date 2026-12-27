@@ -7,7 +7,7 @@ const when = (d) => new Date(d).toLocaleString('ru', { day: 'numeric', month: 'l
 const setHtml = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
 
 async function viewFeed(box) {
-  box.innerHTML = `<form class="card" id="new">
+  box.innerHTML = `<div id="stories" class="stories" aria-label="Истории"></div><form class="card" id="new">
       <textarea name="body" rows="2" maxlength="4000" placeholder="Что у вас нового?" aria-label="Текст публикации"></textarea>
       <div class="row"><label class="mini">📷 Фото или видео<input type="file" name="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden></label><span class="note grow" id="fname"></span></div>
       <button class="btn">Опубликовать</button></form>
@@ -121,6 +121,8 @@ async function viewFeed(box) {
   }
 
   more.onclick = () => busy(more, async () => { feedLimit += 20; await load(); });
-  feedReload = load;
+  const bar = box.querySelector('#stories');
+  drawStories(bar);
+  feedReload = () => Promise.all([load(), drawStories(bar)]);
   await load();
 }

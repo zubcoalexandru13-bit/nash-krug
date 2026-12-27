@@ -1,4 +1,5 @@
 'use strict';
+const day = (d) => new Date(d + 'T00:00').toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' });
 // Календарь: события семьи, ежегодные даты, дни рождения.
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function inYear(e, year) {

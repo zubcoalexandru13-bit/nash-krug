@@ -10,7 +10,6 @@ const startHash = new URLSearchParams(location.hash.slice(1));
 const ICONS = {
   feed: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/>',
-  memories: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>',
   games: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>'
@@ -20,13 +19,12 @@ const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</sv
 const PAGES = {
   feed: { title: 'Лента' },
   chat: { title: 'Чаты' },
-  memories: { title: 'Воспоминания' },
   games: { title: 'Игры' },
   calendar: { title: 'Календарь' },
   profile: { title: 'Профиль' },
   family: { title: 'Семья' }
 };
-const TABS = ['feed', 'chat', 'memories', 'games', 'calendar'];
+const TABS = ['feed', 'chat', 'add', 'games', 'calendar'];
 
 let db = null, user = null, profile = null, recovery = false, notice = null;
 let me = null, pending = false, channel = null;
@@ -130,9 +128,10 @@ function renderAuth(name) {
 }
 
 /* ---------- Основной интерфейс ---------- */
-const link = (id, current) =>
-  `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), memories: (b) => viewMemories(b), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
+const link = (id, current) => id === 'add'
+  ? '<button type="button" class="addstory" aria-label="Новая история"><i>+</i><span>Новая история</span></button>'
+  : `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
+const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b) };
 
 function renderShell(id, arg) {
   const page = PAGES[id];
@@ -203,7 +202,7 @@ function watch() {
   channel = null;
   if (!user) return;
   channel = db.channel('nk-' + user.id);
-  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'memories', 'capsules', 'events']) {
+  for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'stories', 'events', 'profiles']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
       if (table === 'messages' && change.eventType === 'INSERT') onMessage(change.new).catch(() => {});
       clearTimeout(timer);
