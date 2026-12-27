@@ -109,3 +109,33 @@ async function notifySettings(box) {
 }
 
 navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.open) location.hash = e.data.open; });
+
+/* ---------- Новые истории ---------- */
+const announced = new Set();
+// Баннер внутри приложения, когда оно открыто.
+async function onStory(s) {
+  if (!me || s.author_id === user.id || document.hidden || announced.has(s.id)) return;
+  announced.add(s.id);
+  const { data } = await db.from('profiles').select('first_name').eq('id', s.author_id).maybeSingle();
+  banner(await request(db.rpc('story_title', { p_name: data?.first_name || '' })), 'Нажмите, чтобы посмотреть', '#/story/' + s.id);
+}
+// Нажатие на уведомление (#/story/номер) открывает истории автора.
+async function openStory() {
+  const id = location.hash.match(/^#\/story\/([\w-]+)$/)?.[1];
+  if (!id) return;
+  if (!me) return void setTimeout(openStory, 300); // приложение ещё запускается
+  history.replaceState(null, '', location.pathname + location.search + '#/feed');
+  try {
+    const [members, items] = await Promise.all([people(), request(db.rpc('story_list'))]);
+    const at = performance.now();
+    await Promise.all([signUrls('avatars', members.map((m) => m.profile?.avatar_path)), signUrls('stories', items.map((s) => s.media_path))]);
+    [storyMembers, storyItems, storiesAt] = [members, items, at];
+    const groups = storyGroups().filter((g) => g.items.length);
+    const i = groups.findIndex((g) => g.items.some((s) => s.id === id));
+    if (i < 0) return toast('Эта история уже недоступна');
+    $('#banner')?.remove();
+    watchStories(groups, i);
+  } catch (e) { toast(appError(e)); }
+}
+window.addEventListener('hashchange', openStory);
+document.addEventListener('DOMContentLoaded', openStory);

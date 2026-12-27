@@ -48,3 +48,6 @@ insert into private.turn_config values (array['turn:АДРЕС:80','turn:АДР�
 
 ## Истории (24 часа)
 Выполните `supabase-7.sql` и обновите код функции `push` из `push-function.ts`: она удаляет файлы просроченных историй (раз в 10 минут).
+
+## Уведомления об историях
+Выполните `supabase-9.sql`.

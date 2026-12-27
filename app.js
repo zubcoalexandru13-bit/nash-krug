@@ -205,6 +205,7 @@ function watch() {
   for (const table of ['posts', 'reactions', 'comments', 'members', 'join_requests', 'messages', 'reads', 'stories', 'events', 'profiles']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
       if (table === 'messages' && change.eventType === 'INSERT') onMessage(change.new).catch(() => {});
+      if (table === 'stories' && change.eventType === 'INSERT') onStory(change.new).catch(() => {});
       clearTimeout(timer);
       timer = setTimeout(async () => {
         try {
