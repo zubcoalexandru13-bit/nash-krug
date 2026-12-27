@@ -144,7 +144,7 @@ label.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 
 /* звонки */
 .chathead{display:flex;justify-content:space-between;align-items:center}
-.top #phone{color:var(--lilac);margin:0 auto 0 12px}
+.top #phone{color:var(--lilac)}
 #call{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:20px;text-align:center;padding:calc(60px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#33245e,#0b0a10 70%);animation:rise .3s ease}
 #call .ring{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;animation:pulse 1.8s infinite}
 #call .ring .avatar{width:150px;height:150px;font-size:52px;margin:0}
@@ -175,3 +175,84 @@ svg.cover{display:block;width:100%;height:auto;aspect-ratio:2;stroke:none;fill:i
 .gamemsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
 .gamemsg[hidden]{display:none}
 .gamemsg .logo{animation:spin 1.2s linear infinite}
+
+/* шапка личного чата и обои */
+.top.peerbar{gap:8px;justify-content:flex-start;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+.back{font-size:34px;line-height:1;padding:0 8px 4px 0}
+.peer{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.peer b,.peer small{display:block;line-height:1.3}
+.peer .pic{display:flex;min-width:40px}
+.menu{position:absolute;right:12px;top:calc(100% + 4px);background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px #000a;animation:rise .18s ease}
+.menu[hidden]{display:none}
+.menu button{background:none;border:0;color:var(--text);font:inherit;padding:10px 12px;cursor:pointer;white-space:nowrap}
+#wall{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center}
+body:has(#wall){background:transparent}
+.overlay{position:fixed;inset:0;z-index:28;display:flex;align-items:flex-end;justify-content:center;background:#000a}
+.sheet{width:100%;max-width:440px;max-height:92dvh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 18px calc(12px + env(safe-area-inset-bottom));animation:rise .25s ease}
+.sheet h2{font-size:20px;margin-bottom:8px}
+.sheet.center{text-align:center}
+.preview{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;height:240px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg) center/cover}
+@media(min-width:900px){.overlay{align-items:center}.sheet{border-radius:22px}}
+body:has(#wall) #send{margin:0 -16px;padding-left:16px;padding-right:16px;background:#0b0a10e6}
+body:has(#wall) .inchat main{min-height:calc(100dvh - 57px - env(safe-area-inset-top))}
+.gamebar b{text-align:center}
+
+/* ===== редизайн: графит, сине-фиолетовый, бирюза. Только внешний вид ===== */
+:root{--bg:#0f1115;--card:#181b22;--card2:#222631;--line:#94a3c426;--text:#e6e8f0;--muted:#949bb0;--accent:#7389f5;--lilac:#a9b8ff;--silver:#c5cbdb;--teal:#63c5bc;--violet:#9a86e8;--danger:#f2919d;--ok:#82d3b4;--grad:linear-gradient(135deg,#6f86f7,#9d8cec);--shadow:0 10px 30px #00000047,inset 0 1px 0 #ffffff0a}
+html{color-scheme:dark}
+body{background:radial-gradient(1000px 520px at 85% -10%,#7389f522,transparent 70%),radial-gradient(800px 480px at -10% 35%,#63c5bc14,transparent 70%),var(--bg)}
+.logo{border-color:var(--accent);border-top-color:var(--teal);box-shadow:0 0 44px #7389f555}
+.auth{background:radial-gradient(ellipse at top,#27315c,transparent 62%),radial-gradient(ellipse at bottom right,#17403f,transparent 55%)}
+.card,.sheet{background:linear-gradient(165deg,#1d212b,#161920);border-color:var(--line);box-shadow:var(--shadow)}
+.card h2{letter-spacing:-.01em}
+input,textarea{background:#12151b;border-color:#94a3c42e}
+input:focus,textarea:focus{box-shadow:0 0 0 3px #7389f52e}
+.btn{color:#0d1020;box-shadow:0 6px 18px #6f86f733}
+.btn.ghost{background:#94a3c414;box-shadow:none}
+.avatar{color:#0d1020;box-shadow:0 0 0 2px #0f1115,0 0 0 3.5px #7389f566}
+.badge{color:#0d1020}
+.top{background:#0f1115c7;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+.nav{background:#14171ee6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.nav a.on,.side a.on{color:var(--lilac);background:linear-gradient(135deg,#7389f530,#63c5bc1a)}
+.side{background:#14171ecc}
+.side strong{color:var(--lilac)}
+.side a:hover{background:#94a3c412}
+.mini{background:#94a3c412;border-color:var(--line);transition:background .2s,border-color .2s}
+.mini.on{border-color:#7389f5aa;background:#7389f52b}
+.menu,#toast,#banner{background:#222631f2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.empty svg{color:var(--teal)}
+/* лента */
+.post{position:relative;overflow:hidden;padding-top:22px}
+.post::before{content:'';position:absolute;top:0;left:20px;right:20px;height:2px;border-radius:2px;background:linear-gradient(90deg,#7389f5,#63c5bc 45%,transparent)}
+.post .row .mini{border-radius:20px;padding-left:12px;padding-right:12px}
+.post form.row .mini,.post form.row input{border-radius:22px}
+.comment{border-top-color:#94a3c41c}
+/* списки людей и диалогов */
+main .dialog{transition:border-color .2s}
+main .dialog:hover{border-color:#7389f566}
+/* чат */
+.bubble{background:linear-gradient(160deg,#262b37,#1f232d);border:1px solid #94a3c41f;border-radius:18px 18px 18px 5px;box-shadow:0 2px 8px #0000002e}
+.bubble.mine{background:linear-gradient(140deg,#3b4a8f,#4d3f86);border-color:#a9b8ff33;border-radius:18px 18px 5px 18px}
+.bubble b{color:var(--teal)}
+.bubble.mine small{color:#dbe0ff}
+body:has(.inchat){background:transparent}
+body:has(.inchat):not(:has(#wall)) .inchat::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20fill%3D%27none%27%20stroke%3D%27%238fa6ff%27%20stroke-opacity%3D%27.09%27%20stroke-width%3D%271.5%27%3E%3Ccircle%20cx%3D%2742%27%20cy%3D%2746%27%20r%3D%2718%27/%3E%3Cpath%20d%3D%27M150%2024l22%2038h-44z%27/%3E%3Crect%20x%3D%27178%27%20y%3D%27112%27%20width%3D%2730%27%20height%3D%2730%27%20rx%3D%279%27%20transform%3D%27rotate%2818%20193%20127%29%27/%3E%3Cpath%20d%3D%27M22%20140q18-18%2036%200t36%200%27/%3E%3Ccircle%20cx%3D%27116%27%20cy%3D%27118%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M96%20186l14%2014-14%2014-14-14z%27/%3E%3Cpath%20d%3D%27M190%20196h20M200%20186v20%27%20stroke%3D%27%235fc4bc%27%20stroke-opacity%3D%27.14%27/%3E%3Ccircle%20cx%3D%27222%27%20cy%3D%2754%27%20r%3D%273%27/%3E%3C/svg%3E"),radial-gradient(700px 500px at 100% 15%,#7389f526,transparent 70%),radial-gradient(600px 500px at 0% 85%,#63c5bc1c,transparent 70%),#0f1115}
+.inchat #send{background:#0f1115e6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#send input[name=text]{border-radius:22px}
+body:has(.inchat):not(:has(#wall)) #send{margin:0 -16px;padding-left:16px;padding-right:16px;border-top:1px solid var(--line)}
+/* календарь */
+.cal button{background:#94a3c40f}
+.cal button i{color:var(--teal)}
+.cal .today{border-color:var(--teal)}
+.cal .sel{border-color:var(--accent);background:linear-gradient(135deg,#7389f55c,#9a86e83d)}
+/* звонки и игры */
+#call{background:radial-gradient(ellipse at top,#2b366b,#0f1115 70%)}
+#call .ring{animation-name:pulse2}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 #7389f577}100%{box-shadow:0 0 0 34px #7389f500}}
+.callbtns button{background:var(--card2)}
+.callbtns .red{background:#cf5368}.callbtns .green{background:#2f9a7c}.callbtns .off{background:var(--silver)}
+.gamecard{transition:border-color .2s}
+.gamecard:hover{border-color:#7389f566}
+.gamebar{background:#181b22}
+.post .text{color:var(--text)}
+svg.cover{filter:saturate(.78) brightness(.92)}
