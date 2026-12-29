@@ -24,6 +24,7 @@ async function viewChat(box, arg) {
       return `<a class="card dialog" href="#/chat/${r.id}">${r.pic}<span class="grow"><b>${esc(r.name)}</b><small class="one">${esc(c ? c.body || KIND[c.media_type] : 'Напишите первым')}</small></span>
         <span class="meta">${c ? `<small>${new Date(c.created_at).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}</small>` : ''}${Number(c?.unread) ? `<i class="badge">${Number(c.unread)}</i>` : ''}</span></a>`;
     }).join('');
+    window.radioList?.(box); // кнопки рации (radio.js)
   }
   feedReload = load;
   await load();
@@ -53,6 +54,7 @@ async function viewThread(box, arg) {
     phone.onclick = () => busy(phone, () => startCall(peer));
   }
   const refreshPeer = peer ? setupPeerChat(box, peer) : null;
+  if (peer) window.radioHead?.(peer);
   const nodes = new Map();
   let limit = 50, marked = '';
 
