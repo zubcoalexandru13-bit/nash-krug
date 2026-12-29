@@ -402,6 +402,12 @@ async function watchRadio() {
     .subscribe();
   await checkRadio();
 }
+// Открыли приложение из уведомления: проверяем вызов сразу, не дожидаясь таймера.
+const radioBoot = setInterval(() => {
+  if (!db || !me) return;
+  clearInterval(radioBoot);
+  watchRadio().catch(() => {});
+}, 300);
 setInterval(async () => {
   if (!db) return;
   radioToken = (await db.auth.getSession()).data.session?.access_token || '';
