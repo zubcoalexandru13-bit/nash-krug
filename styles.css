@@ -378,3 +378,9 @@ main .dialogrow .dialog{flex:1;min-width:0;margin:0}
   .top.peerbar .peer .pic{min-width:32px}
   .top.peerbar .peer .pic .avatar{width:32px;height:32px}
 }
+
+/* Статус «В сети» под именем: может занять две строки */
+.top.peerbar .peer small.presence{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:11px;line-height:1.2;color:var(--muted)}
+.top.peerbar .peer small.presence.online{color:var(--silver)}
+.peer small.online::before{content:'';display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#35c46a}
+@media (max-width:340px){.top.peerbar .peer small.presence{-webkit-line-clamp:3}}

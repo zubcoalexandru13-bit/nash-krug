@@ -56,6 +56,7 @@ async function viewThread(box, arg) {
   const refreshPeer = peer ? setupPeerChat(box, peer) : null;
   if (peer) window.radioHead?.(peer);
   if (peer) window.videoHead?.(peer); // встаёт между звонком и рацией
+  if (peer) window.presenceHead?.(peer);
   const nodes = new Map();
   let limit = 50, marked = '';
 
