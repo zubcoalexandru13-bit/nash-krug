@@ -1,6 +1,6 @@
 // Сначала сеть, кэш только как запасной вариант. Запросы к Supabase не кэшируются.
-const CACHE = 'nash-krug-v14';
-const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'app.js', 'family.js', 'feed.js', 'chat.js', 'stories.js', 'calendar.js', 'notify.js', 'calls.js', 'radio.js', 'games.js', 'chathead.js', 'polls.js', 'admin.js', 'manifest.json', 'icon-192.png'];
+const CACHE = 'nash-krug-v15';
+const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'app.js', 'family.js', 'feed.js', 'chat.js', 'stories.js', 'calendar.js', 'notify.js', 'calls.js', 'radio.js', 'games.js', 'cover-english.jpg', 'cover-survivor.jpg', 'chathead.js', 'polls.js', 'admin.js', 'manifest.json', 'icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(FILES.map((f) => c.add(f)))).then(() => self.skipWaiting()));
