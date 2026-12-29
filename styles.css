@@ -346,3 +346,35 @@ main .dialogrow .dialog{flex:1;min-width:0;margin:0}
 
 /* Обложки игр: радиус скрывает чёрные уголки картинки, пропорции 1:1 */
 .photocover{display:block;width:calc(100% - 24px);max-width:420px;height:auto;aspect-ratio:1;object-fit:contain;margin:12px auto 0;border-radius:13%}
+
+/* Видеозвонок */
+.vi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top #videocall{color:var(--lilac)}
+.callbtns .vi{width:28px;height:28px}
+#call.video{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+#call video.remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;visibility:hidden}
+#call.hasremote video.remote{visibility:visible}
+#call.video>.who,#call.video>.btn,#call.video>.callbtns,#call.video>.vnote{position:relative;z-index:1}
+#call.hasremote .ring{display:none}
+#call.hasremote h2,#call.hasremote p{text-shadow:0 1px 6px #000}
+#call.hasremote h2{font-size:20px}
+#call.video .callbtns{gap:14px;justify-content:center;flex-wrap:wrap;width:100%}
+#call.video .callbtns button{width:64px;height:64px;margin-bottom:22px}
+#call.video .callbtns small{top:70px;font-size:12px;text-shadow:0 1px 4px #000}
+#call.video .vnote{margin-top:auto;background:#000a;border-radius:20px;padding:6px 14px;font-size:14px}
+#call.video .vnote[hidden]{display:none}
+.pip{position:absolute;z-index:2;top:calc(96px + env(safe-area-inset-top));right:12px;width:104px;height:146px;border-radius:14px;overflow:hidden;background:var(--card2);border:2px solid #ffffff55;box-shadow:0 8px 24px #000a;cursor:grab;touch-action:none}
+.pip[hidden]{display:none}
+.pip video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pip.mirror video{transform:scaleX(-1)}
+.pip .avatar{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;margin:0;pointer-events:none}
+.pip.nocam video{display:none}.pip.nocam .avatar{display:grid;place-items:center}
+.pip i{position:absolute;left:6px;bottom:6px;font-style:normal;background:#000b;border-radius:10px;padding:2px 6px;font-size:13px}
+.pip i[hidden]{display:none}
+@media (max-width:430px){
+  .top.peerbar{gap:4px;padding-left:10px;padding-right:10px}
+  .top.peerbar .mini{min-width:36px;padding-left:6px;padding-right:6px}
+  .top.peerbar .peer{gap:6px;padding:0}
+  .top.peerbar .peer .pic{min-width:32px}
+  .top.peerbar .peer .pic .avatar{width:32px;height:32px}
+}

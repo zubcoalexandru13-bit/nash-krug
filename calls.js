@@ -37,13 +37,15 @@ function callScreen() {
 const part = (name) => call.el.querySelector(`[data-c="${name}"]`);
 const status = (text) => { if (call) call.el.querySelector('p').textContent = text; };
 
-async function openCall(id, peerId, out) {
+async function openCall(id, peerId, out, video) {
   const el = callScreen();
   const mine = (call = { id, peer: peerId, out, el, state: 'ringing', last: 0, queue: Promise.resolve(), started: Date.now() });
   el.querySelector('[data-c="no"]').hidden = out;
   part('yes').hidden = out;
   part('end').hidden = !out;
-  status(out ? 'Вызываем…' : 'Входящий аудиозвонок');
+  mine.video = !!video && !!window.videoUI; // экран видеозвонка: video.js
+  status(out ? 'Вызываем…' : mine.video ? 'Входящий видеозвонок' : 'Входящий аудиозвонок');
+  if (mine.video) videoUI(mine);
   el.onclick = (e) => {
     const action = e.target.closest('[data-c]')?.dataset.c;
     if (action === 'yes') accept(mine);
@@ -55,6 +57,7 @@ async function openCall(id, peerId, out) {
       track.enabled = !track.enabled;
       part('mute').classList.toggle('off', !track.enabled);
       part('mute').querySelector('small').textContent = track.enabled ? 'Микрофон' : 'Выключен';
+      mine.onmedia?.();
     }
   };
   mine.tick = setInterval(() => tick(mine), 1000);
@@ -96,15 +99,16 @@ const microphone = async () => {
 // Запускаем <audio> прямо из нажатия: так требует iPhone.
 const unlockAudio = () => call?.el.querySelector('audio').play().catch(() => {});
 
-async function startCall(peerId) {
+async function startCall(peerId, video) {
   if (call) return;
   let stream;
   try {
-    stream = await microphone();
-    const id = await request(db.rpc('start_call', { p_callee: peerId }));
-    openCall(id, peerId, true).catch(() => {});
+    stream = await (video ? videoMedia() : microphone());
+    const id = await request(db.rpc(video ? 'start_video_call' : 'start_call', { p_callee: peerId }));
+    openCall(id, peerId, true, video).catch(() => {});
     call.stream = stream;
     unlockAudio();
+    if (video) videoPreview(call);
   } catch (e) {
     stream?.getTracks().forEach((t) => t.stop());
     toast(appError(e));
@@ -117,7 +121,7 @@ async function accept(c) {
   part('yes').disabled = true;
   status('Соединение…');
   try {
-    c.stream = await microphone();
+    c.stream = await (c.video ? videoMedia() : microphone());
     if (call !== c) return c.stream.getTracks().forEach((t) => t.stop());
     c.answering = true;
     await request(db.rpc('answer_call', { p_call: c.id, p_accept: true }));
@@ -143,7 +147,8 @@ async function connected(c) {
   if (call !== c) return;
   const pc = (c.pc = new RTCPeerConnection({ iceServers: ice }));
   c.stream.getTracks().forEach((t) => pc.addTrack(t, c.stream));
-  pc.ontrack = (e) => {
+  if (c.video) videoPeer(c);
+  pc.ontrack = c.video ? (e) => videoTrack(c, e) : (e) => {
     const audio = c.el.querySelector('audio');
     audio.srcObject = e.streams[0];
     audio.play().catch(() => call === c && (part('sound').hidden = false));
@@ -169,6 +174,7 @@ async function connected(c) {
 // Отправляем описание соединения целиком, когда собраны все адреса.
 async function describe(c, kind, options) {
   const pc = c.pc;
+  if (c.video && kind === 'answer') videoDirections(c);
   await pc.setLocalDescription(kind === 'offer' ? await pc.createOffer(options) : await pc.createAnswer());
   await new Promise((done) => {
     if (pc.iceGatheringState === 'complete') return done();
@@ -237,18 +243,18 @@ function tick(c) {
 async function checkCalls() {
   if (!me || call || document.hidden) return;
   const since = new Date(Date.now() - 45000).toISOString();
-  const { data } = await db.from('calls').select('id,caller_id').eq('callee_id', user.id).eq('status', 'ringing').gt('created_at', since).limit(1);
+  const { data } = await db.from('calls').select('*').eq('callee_id', user.id).eq('status', 'ringing').gt('created_at', since).limit(1);
   if (data?.[0] && !call) {
-    await openCall(data[0].id, data[0].caller_id, false);
+    await openCall(data[0].id, data[0].caller_id, false, data[0].video);
     if (call) sync(call);
   }
 }
 async function checkMissed() {
   if (!me || document.hidden) return;
-  const { data } = await db.from('calls').select('caller_id,created_at,caller:profiles!calls_caller_id_fkey(first_name,last_name)')
+  const { data } = await db.from('calls').select('*,caller:profiles!calls_caller_id_fkey(first_name,last_name)')
     .eq('callee_id', user.id).eq('status', 'missed').eq('missed_read', false).order('created_at', { ascending: false }).limit(1);
   if (!data?.[0]) return;
-  banner('Пропущенный звонок', `${fullName(data[0].caller)} · ${new Date(data[0].created_at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, '#/chat/' + data[0].caller_id);
+  banner(data[0].video ? 'Пропущенный видеозвонок' : 'Пропущенный звонок', `${fullName(data[0].caller)} · ${new Date(data[0].created_at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, '#/chat/' + data[0].caller_id);
   await db.rpc('seen_missed');
 }
 
