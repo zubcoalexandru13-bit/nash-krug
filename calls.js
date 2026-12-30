@@ -3,6 +3,14 @@
 const PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>';
 let call = null, callChannel = null, callUser = null, callToken = '', audioCtx = null;
 
+/* ---------- Слабая сеть ---------- */
+const DEFAULT_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const CONNECT_LIMIT = 45000;
+const clog = (c, text) => window.callLog?.(c, text); // журнал: callnet.js
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+// Запрос при плохой связи может висеть бесконечно, поэтому ждём не дольше ms.
+const limit = (promise, ms = 8000) => Promise.race([promise, pause(ms).then(() => { throw new Error('нет ответа сети'); })]);
+
 /* ---------- Звуки ---------- */
 // Браузер разрешает звук только после касания экрана.
 document.addEventListener('pointerdown', () => {
@@ -75,6 +83,7 @@ function closeCall(text) {
   call = null;
   clearInterval(c.tick);
   clearTimeout(c.restartTimer);
+  window.callDone?.(c, text);
   c.pc?.close();
   c.stream?.getTracks().forEach((t) => t.stop());
   c.lock?.release().catch(() => {});
@@ -87,8 +96,10 @@ async function hangUp() {
   if (!call) return;
   const { id } = call;
   closeCall('Звонок завершён');
-  const { error } = await db.rpc('end_call', { p_call: id });
-  if (error) toast(appError(error));
+  for (let n = 1; n <= 3; n++) {
+    try { return void (await limit(request(db.rpc('end_call', { p_call: id })))); }
+    catch (e) { if (n === 3) toast(appError(e)); else await pause(2000); }
+  }
 }
 
 const microphone = async () => {
@@ -124,13 +135,46 @@ async function accept(c) {
     c.stream = await (c.video ? videoMedia() : microphone());
     if (call !== c) return c.stream.getTracks().forEach((t) => t.stop());
     c.answering = true;
-    await request(db.rpc('answer_call', { p_call: c.id, p_accept: true }));
+    await answerCall(c);
     c.mine = true;
     await connected(c);
   } catch (e) {
     toast(appError(e));
     // Если принять не вышло (например, уже приняли на другом устройстве), чужой разговор не обрываем.
     if (call === c) c.mine ? hangUp() : closeCall('Звонок завершён');
+  }
+}
+
+// Ответ на вызов: если связь моргнула, повторяем.
+async function answerCall(c) {
+  for (let n = 1; ; n++) {
+    try { return await limit(request(db.rpc('answer_call', { p_call: c.id, p_accept: true }))); }
+    catch (e) {
+      clog(c, `ответ на вызов: ошибка (попытка ${n}) ${e.message}`);
+      // Запрос мог дойти, а ответ потеряться.
+      const state = await limit(request(db.rpc('ping_call', { p_call: c.id }))).catch(() => null);
+      if (state === 'accepted') return;
+      if (n >= 3 || call !== c || (state && state !== 'ringing')) throw e;
+      await pause(1500);
+    }
+  }
+}
+
+async function iceServers(c) {
+  for (let n = 1; n <= 3 && call === c; n++) {
+    try { return await limit(request(db.rpc('ice_servers')), 6000); }
+    catch (e) { clog(c, `список STUN/TURN: ошибка (попытка ${n}) ${e.message}`); await pause(1000); }
+  }
+  return DEFAULT_ICE;
+}
+
+// Служебный сигнал повторяем, пока не дойдёт: без него соединение невозможно.
+async function sendSignal(c, kind, sdp) {
+  for (let n = 1; n <= 6 && call === c; n++) {
+    try {
+      await limit(request(db.from('call_signals').insert({ call_id: c.id, kind, ...(sdp && { sdp }) })));
+      return clog(c, `сигнал ${kind} отправлен`);
+    } catch (e) { clog(c, `сигнал ${kind}: ошибка (попытка ${n}) ${e.message}`); await pause(Math.min(n * 1000, 4000)); }
   }
 }
 
@@ -143,9 +187,15 @@ async function connected(c) {
   part('yes').hidden = true; part('no').hidden = true;
   part('end').hidden = false; part('mute').hidden = false;
   try { c.lock = await navigator.wakeLock?.request('screen'); } catch { /* экран может погаснуть */ }
-  const ice = await request(db.rpc('ice_servers'));
+  const ice = await iceServers(c);
   if (call !== c) return;
-  const pc = (c.pc = new RTCPeerConnection({ iceServers: ice }));
+  c.turn = ice.some((s) => [s.urls].flat().some((u) => u.startsWith('turn')));
+  let pc;
+  try { pc = new RTCPeerConnection({ iceServers: ice }); }
+  catch (e) { clog(c, `неверные настройки TURN: ${e.message}`); c.turn = false; pc = new RTCPeerConnection({ iceServers: DEFAULT_ICE }); }
+  c.pc = pc;
+  window.callWatch?.(c);
+  clog(c, `TURN в настройках: ${c.turn ? 'есть' : 'нет'}`);
   c.stream.getTracks().forEach((t) => pc.addTrack(t, c.stream));
   if (c.video) videoPeer(c);
   pc.ontrack = c.video ? (e) => videoTrack(c, e) : (e) => {
@@ -176,19 +226,31 @@ async function describe(c, kind, options) {
   const pc = c.pc;
   if (c.video && kind === 'answer') videoDirections(c);
   await pc.setLocalDescription(kind === 'offer' ? await pc.createOffer(options) : await pc.createAnswer());
-  await new Promise((done) => {
-    if (pc.iceGatheringState === 'complete') return done();
-    pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done());
-    setTimeout(done, 3000);
-  });
-  if (call === c) await request(db.from('call_signals').insert({ call_id: c.id, kind, sdp: pc.localDescription.sdp }));
+  await gathered(c);
+  if (call !== c) return;
+  // В ответе помечаем, на какое предложение он отвечает: после повторной попытки старый ответ не применится.
+  const tag = kind === 'answer' ? `a=x-offer:${ufrag(pc.remoteDescription.sdp)}\r\n` : '';
+  await sendSignal(c, kind, pc.localDescription.sdp + tag);
+}
+const ufrag = (sdp) => /a=ice-ufrag:(\S+)/.exec(sdp)?.[1] || '';
+
+// Ждём адреса: обычно доли секунды, в плохой сети TURN отвечает дольше (не более 10 с).
+async function gathered(c) {
+  const pc = c.pc, from = Date.now();
+  while (call === c && pc.iceGatheringState !== 'complete' && Date.now() - from < 10000) {
+    const sdp = pc.localDescription.sdp;
+    if (Date.now() - from > 2500 && sdp.includes(c.turn ? ' typ relay' : ' typ srflx')) break;
+    await pause(200);
+  }
+  clog(c, `адреса в описании: host ${pc.localDescription.sdp.split(' typ host').length - 1}, srflx ${pc.localDescription.sdp.split(' typ srflx').length - 1}, relay ${pc.localDescription.sdp.split(' typ relay').length - 1}`);
 }
 
 function restart(c) {
   if (call !== c || !c.pc || c.pc.connectionState === 'connected') return;
   const job = c.out ? () => describe(c, 'offer', { iceRestart: true })
-    : () => request(db.from('call_signals').insert({ call_id: c.id, kind: 'restart' }));
-  c.queue = c.queue.then(job).catch(() => {});
+    : () => sendSignal(c, 'restart');
+  clog(c, 'повторная попытка соединения');
+  c.queue = c.queue.then(job).catch((e) => clog(c, `повтор: ${e.message}`));
 }
 window.addEventListener('online', () => { if (call?.pc) restart(call); });
 
@@ -198,7 +260,7 @@ function sync(c) {
   c.busy = true;
   c.queue = c.queue.then(async () => {
     if (call !== c) return;
-    const state = await request(db.rpc('ping_call', { p_call: c.id }));
+    const state = await limit(request(db.rpc('ping_call', { p_call: c.id })));
     if (call !== c) return;
     if (state === 'declined') return closeCall(c.out ? 'Вызов отклонён' : 'Отклонён');
     if (state === 'missed') { closeCall(c.out ? 'Нет ответа' : 'Пропущенный звонок'); if (!c.out) await checkMissed(); return; }
@@ -208,19 +270,37 @@ function sync(c) {
       if (!c.mine && !c.answering) return closeCall('Принят на другом устройстве');
     }
     if (!c.pc) return;
-    const rows = await request(db.from('call_signals').select('*').eq('call_id', c.id).gt('id', c.last).order('id'));
+    const rows = await limit(request(db.from('call_signals').select('*').eq('call_id', c.id).gt('id', c.last).order('id')));
     for (const s of rows) {
       if (call !== c) return;
+      // Отмечаем сигнал обработанным только после успеха, иначе он пропадёт.
+      try {
+        if (s.sender_id !== user.id) await handleSignal(c, s);
+      } catch (e) {
+        clog(c, `сигнал ${s.kind}: не обработан, ${e.message}`);
+        c.failed = c.failed === s.id ? c.failed : ((c.tries = 0), s.id);
+        if (++c.tries < 3) throw e;
+      }
       c.last = s.id;
-      if (s.sender_id === user.id) continue;
-      if (s.kind === 'restart' && c.out) await describe(c, 'offer', { iceRestart: true });
-      else if (s.kind === 'offer' && !c.out) { await c.pc.setRemoteDescription({ type: 'offer', sdp: s.sdp }); await describe(c, 'answer'); }
-      else if (s.kind === 'answer' && c.out && c.pc.signalingState === 'have-local-offer') await c.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp });
     }
   }).catch(() => { /* нет сети: повторим */ }).finally(() => {
     c.busy = false;
     if (c.again && call === c) { c.again = false; sync(c); }
   });
+}
+
+async function handleSignal(c, s) {
+  if (s.kind === 'restart' && c.out) await describe(c, 'offer', { iceRestart: true });
+  else if (s.kind === 'offer' && !c.out) {
+    clog(c, 'получено предложение (offer)');
+    await c.pc.setRemoteDescription({ type: 'offer', sdp: s.sdp });
+    await describe(c, 'answer');
+  } else if (s.kind === 'answer' && c.out && c.pc.signalingState === 'have-local-offer') {
+    const tag = /a=x-offer:(\S+)\r?\n/.exec(s.sdp);
+    if (tag && tag[1] !== ufrag(c.pc.localDescription.sdp)) return clog(c, 'получен устаревший ответ, пропущен');
+    clog(c, 'получен ответ (answer)');
+    await c.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp.replace(/a=x-offer:\S+\r?\n/, '') });
+  }
 }
 
 function tick(c) {
@@ -230,13 +310,24 @@ function tick(c) {
     if (sec % 2 === 0) beep();
     if (sec >= 46) return c.out ? (hangUp(), toast('Нет ответа')) : (closeCall('Пропущенный звонок'), setTimeout(checkMissed, 6000));
   } else if (c.state === 'talking' && !c.lost) {
+    window.callQuality?.(c)?.catch(() => {});
     status(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`);
-  } else if (Date.now() - (c.lost || c.since) > 30000) {
-    toast('Не удалось соединиться. Возможно, нужен TURN-сервер');
-    return hangUp();
+  } else if (Date.now() - (c.lost || c.since) > CONNECT_LIMIT) {
+    return giveUp(c);
   } else if (c.lost && sec % 8 === 0) restart(c);
+  // Долго «Соединение…»: ещё две попытки до отказа.
+  else if (!c.lost && c.state === 'connecting' && (sec === 14 || sec === 28)) restart(c);
   c.n = (c.n || 0) + 1;
   if (c.n % 2 === 0) sync(c);
+}
+
+function giveUp(c) {
+  const why = !c.pc?.remoteDescription ? 'Слабая связь: данные соединения не дошли. Попробуйте ещё раз'
+    : c.turn ? 'Не удалось соединиться через эти сети. Попробуйте другую сеть'
+    : 'Эти сети не соединяются напрямую. Нужен TURN-сервер';
+  clog(c, `отказ по времени: ${why}`);
+  toast(why);
+  return hangUp();
 }
 
 /* ---------- Входящие и пропущенные ---------- */
