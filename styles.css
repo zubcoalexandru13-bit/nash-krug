@@ -384,3 +384,32 @@ main .dialogrow .dialog{flex:1;min-width:0;margin:0}
 .top.peerbar .peer small.presence.online{color:var(--silver)}
 .peer small.online::before{content:'';display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#35c46a}
 @media (max-width:340px){.top.peerbar .peer small.presence{-webkit-line-clamp:3}}
+
+/* NEXORA FIT */
+.fitcard{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}
+.fitcard svg{width:44px;height:44px;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fitcard small{display:block;color:var(--muted)}
+.fit{display:flex;flex-direction:column;gap:12px}.fit>.card{margin:0}
+.fit h2{margin-bottom:10px}.fit form{display:flex;flex-direction:column;gap:10px}
+.fit input[type=number],.fit input[type=date]{width:100%;min-width:0;box-sizing:border-box}
+.fitback{color:var(--accent);text-decoration:none}
+.fitmain{text-align:center}
+.fitring{position:relative;width:240px;max-width:100%;aspect-ratio:1;margin:0 auto}
+.fitring svg{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:10;stroke:var(--card2)}
+.fitring .val{stroke:var(--teal);stroke-linecap:round;transition:stroke-dasharray .6s}
+.fitring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fitring strong{font-size:46px;line-height:1.1}.fitring span{color:var(--silver)}.fitring small{color:var(--muted)}
+.fitbadge{margin:10px 0;color:var(--muted)}
+.fitstats,.fitrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fitstats div{background:var(--card2);border-radius:14px;padding:10px}.fitstats b{display:block;font-size:20px}.fitstats small{color:var(--muted)}
+.fitrow label{display:flex;flex-direction:column;justify-content:flex-end}
+.fithead{display:flex;justify-content:space-between;align-items:center;gap:8px}.fithead h2{margin:0}
+.fithead .mini.on{border-color:var(--teal);color:var(--teal)}
+.fitbars{display:flex;align-items:stretch;gap:6px;height:150px;margin:14px 0 8px}
+.fitbars.r30{gap:2px}
+.fitbars button{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}
+.fitbars i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0}.fitbars i.done{background:var(--teal)}
+.fitsum,.fitnote{color:var(--muted);font-size:13px}
+.fitline{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.fitline span{flex:1}.fitline b{text-align:right}.fitline small{color:var(--muted)}
+.fit label.fitcheck{display:flex;flex-direction:row;align-items:center;gap:10px}.fit .fitcheck input{width:20px;height:20px;flex:none}

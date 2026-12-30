@@ -23,7 +23,8 @@ const PAGES = {
   calendar: { title: 'Календарь' },
   profile: { title: 'Профиль' },
   family: { title: 'Семья' },
-  admin: { title: 'Управление' }
+  admin: { title: 'Управление' },
+  fit: { title: 'NEXORA FIT' }
 };
 const TABS = ['feed', 'chat', 'add', 'games', 'calendar'];
 
@@ -132,7 +133,7 @@ function renderAuth(name) {
 const link = (id, current) => id === 'add'
   ? '<button type="button" class="addstory" aria-label="Новая история"><i>+</i><span>Новая история</span></button>'
   : `<a href="#/${id}" class="${id === current ? 'on' : ''}" ${id === current ? 'aria-current="page"' : ''}>${icon(id)}<span>${PAGES[id].title}</span></a>`;
-const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b), admin: (b) => viewAdmin(b) };
+const VIEWS = { games: (b) => viewGames(b), calendar: (b) => viewCalendar(b), chat: (b, arg) => viewChat(b, arg), feed: (b) => viewFeed(b), profile: (b) => viewProfile(b), family: (b) => viewFamily(b), admin: (b) => viewAdmin(b), fit: async (b) => viewFit(b) };
 
 function renderShell(id, arg) {
   const page = PAGES[id];

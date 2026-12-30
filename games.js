@@ -14,6 +14,7 @@ const APPS = [
 async function viewGames(box) {
   box.innerHTML = APPS.map((g) => `<article class="card gamecard">${g.cover}<div class="gameinfo"><h2>${g.title}</h2>
     <p>${g.about}</p><button class="btn wide" data-app="${g.id}">${g.button}</button></div></article>`).join('');
+  window.fitCard?.(box); // NEXORA FIT (fit.js)
   box.querySelectorAll('[data-app]').forEach((b) => (b.onclick = () => openGame(APPS.find((g) => g.id === b.dataset.app))));
 }
 
