@@ -61,7 +61,7 @@ async function viewThread(box, arg) {
   let limit = 50, marked = '';
 
   async function send(extra, packed) {
-    const row = { recipient_id: peer, ...extra };
+    const row = { recipient_id: peer, ...acts?.extra(), ...extra };
     if (packed) {
       row.media_type = packed.type;
       row.media_path = `${user.id}/${crypto.randomUUID()}.${packed.ext}`;
@@ -69,6 +69,7 @@ async function viewThread(box, arg) {
       await request(db.storage.from('chat').upload(row.media_path, packed.blob, { contentType: packed.mime }));
     }
     await request(db.from('messages').insert(row));
+    acts?.sent(row.reply_to);
     await load(true);
   }
   form.onsubmit = (e) => {
@@ -83,6 +84,8 @@ async function viewThread(box, arg) {
   };
 
   setupAttach(form, peer, (bottom) => load(bottom));
+  // Ответы и реакции (msgactions.js).
+  const acts = window.msgActions?.({ box, list, form, who, nodes, older, reload: () => load(), loadMore: async () => { limit += 50; await load(); } });
 
   let rec = null, cancelled = false, stopTimer = 0;
   const stopRec = (cancel) => { if (rec?.state === 'recording') { cancelled = cancel; rec.stop(); } };
@@ -151,6 +154,7 @@ async function viewThread(box, arg) {
     else list.querySelector(':scope > .note')?.remove();
     older.hidden = data.length < limit;
     await decoratePolls(nodes, data, who, () => load());
+    await acts?.decorate(data);
     if (toBottom || (added && nearBottom)) scrollTo(0, document.body.scrollHeight);
     const incoming = data.find((m) => m.sender_id !== user.id);
     if (incoming && incoming.id !== marked && !document.hidden) {
